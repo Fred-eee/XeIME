@@ -1245,14 +1245,9 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
         // 空串会越界崩溃（2026-09-14 真机实证：滑动手势 commit 值为空时触发）。
         if (key.isEmpty()) return
         val admission = service.inputReadiness.ticket() ?: return
-        // 软键当 Tab：把 Shift+←/→ 交给 Rime 的 navigator，在组字区里挪光标
-        // （方案绑了 left_by_syllable/right_by_syllable 就按音节，否则按字符）。不在组字时不动。
+        // 软键当 Tab：在组字区里按音节挪光标（等同物理键盘 Shift+←/→）。不在组字时不动。
         if (hardwareEvent == null && (key == "caret_prev" || key == "caret_next")) {
-            val code = if (key == "caret_prev") KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
-            postRimeJob("caret") {
-                if (service.rimeEngine.getInput().isNotEmpty())
-                    sendTransformedResult(service.rimeEngine.processQueuedKeyAndGetResult(code, KeyEvent.META_SHIFT_ON))
-            }
+            moveComposingCaret(if (key == "caret_prev") -1 else 1)
             return
         }
         // Capture what Space meant at touch time; a later Next tap must not change this queued commit.
@@ -3009,6 +3004,39 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
                 if (recovery.isEmpty()) digitsBefore?.let { withEditor { refreshDigitPhrasesAfterDelete(it.dropLastCharacter()) } }
                 // 候选展开页：无候选无编码，收起
                 service.maybeCollapseCandidatePage()
+            }
+        }
+    }
+
+    /**
+     * 软键当 Tab：在组字区里按音节挪组字光标，等同物理键盘的 Shift+←/→。
+     *
+     * 走到一端后继续按会回到另一端（Tab 在末尾时跳回第一个音节，Shift+Tab 在开头时跳回末尾），
+     * 这样一路按 Tab 就能把整句音节过一遍，回头改完再按到末尾接着打——和桌面 Rime、同文的 Tab 手感一致。
+     * 方案绑了 navigator 的 left_by_syllable / right_by_syllable 就是音节粒度，没绑则是字符粒度。
+     * 不在组字时什么都不做（不会上屏、不动候选）。
+     */
+    private fun moveComposingCaret(direction: Int) {
+        if (service.rimeEngine.getInput().isEmpty()) return
+        val forward = direction > 0
+        val step = if (forward) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
+        val wrap = if (forward) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+        postRimeJob("caret") {
+            if (service.rimeEngine.getInput().isEmpty()) return@postRimeJob
+            val snapshot = service.rimeEngine.readPinyinEditSnapshot()
+            val input = snapshot.getOrNull(0).orEmpty()
+            if (input.isEmpty()) return@postRimeJob
+            val caret = snapshot.getOrNull(1)?.toIntOrNull()?.coerceIn(0, input.length) ?: 0
+            val atEdge = if (forward) caret >= input.length else caret <= 0
+            if (!atEdge) {
+                sendTransformedResult(service.rimeEngine.processQueuedKeyAndGetResult(step, KeyEvent.META_SHIFT_ON))
+                return@postRimeJob
+            }
+            // 在端点上：一格一格挪回另一端。navigator 只在音节边界停，最后一格一定落到 0 或末尾。
+            val steps = input.length.coerceIn(1, 64)
+            repeat(steps) { i ->
+                val result = service.rimeEngine.processQueuedKeyAndGetResult(wrap, KeyEvent.META_SHIFT_ON)
+                if (i == steps - 1) sendTransformedResult(result)
             }
         }
     }

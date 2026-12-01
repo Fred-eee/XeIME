@@ -2112,12 +2112,22 @@ fun KeyboardView(
                                 "shift" -> viewModel.toggleShift()
                                 "shift_single" -> viewModel.singleTapShift()
                                 "shift_caps" -> viewModel.doubleTapShift()
-                                // 拼音留在候选栏，点符号时连同字母原样上屏（和九键一致）。
-                                "symbol", "mode_change", "mode_change_symbol" -> viewModel.showOverlay(OverlayRoute.Symbol)
-                                "number", "mode_change_number" -> {
-                                    callbacks.onCommitTypedBeforeModeChange?.invoke()
-                                    viewModel.enterPanel(PanelType.NUMBER)
-                                }
+                                // 组字中这两个面板键临时当 Tab：!@# 往回一个音节、123 往后一个音节，
+                                // 不上屏也不动候选，改完继续按就能一路跳到末尾。没在组字时照旧切面板。
+                                "symbol", "mode_change", "mode_change_symbol" ->
+                                    if (candidateState.value.isComposing) {
+                                        callbacks.onKeyPress("caret_prev", false)
+                                    } else {
+                                        // 拼音留在候选栏，点符号时连同字母原样上屏（和九键一致）。
+                                        viewModel.showOverlay(OverlayRoute.Symbol)
+                                    }
+                                "number", "mode_change_number" ->
+                                    if (candidateState.value.isComposing) {
+                                        callbacks.onKeyPress("caret_next", false)
+                                    } else {
+                                        callbacks.onCommitTypedBeforeModeChange?.invoke()
+                                        viewModel.enterPanel(PanelType.NUMBER)
+                                    }
                                 // Keep legacy configuration commands compatible; default keys use the direct symbol route.
                                 "mode_change_common_symbol" -> {
                                     callbacks.onCommitTypedBeforeModeChange?.invoke()
