@@ -97,10 +97,10 @@ android {
 
     defaultConfig {
         // 安装身份（对外）与源码 namespace（内部）分离：
-        // applicationId 使用 CyIME 自己的包名，namespace 保留 com.kingzcheung.xime，
+        // applicationId 用 fork 自己的包名（XeIME），namespace 保留 com.kingzcheung.xime，
         // 以便继续跟踪上游、避免大规模移动源码目录。
         // -PappId=... 可另装一份独立副本与官方版并存（签名不同，装不上原包名时用）。
-        applicationId = providers.gradleProperty("appId").orNull ?: "com.cyletix.cyime"
+        applicationId = providers.gradleProperty("appId").orNull ?: "com.fredeee.xeime"
         minSdk = libs.versions.androidMinSdk.get().toInt()
         targetSdk = libs.versions.androidTargetSdk.get().toInt()
         // 按发布批次定号：兼容修复升 PATCH，兼容功能升 MINOR 并归零 PATCH。
@@ -111,7 +111,7 @@ android {
         // 并存副本靠名字区分（桌面图标、系统输入法列表）：-PappName / -PimeName 覆盖，默认仍是 CyIME。
         manifestPlaceholders += mapOf(
             "appLabel" to (providers.gradleProperty("appName").orNull ?: "@string/app_name"),
-            "imeName" to (providers.gradleProperty("imeName").orNull ?: "CyIME"),
+            "imeName" to (providers.gradleProperty("imeName").orNull ?: "XeIME"),
         )
 
 
@@ -297,7 +297,7 @@ android {
 }
 
 android.applicationVariants.all {
-    val appName = "CyIME"
+    val appName = "XeIME"
     outputs.all {
         val abi = filters.find { it.filterType.toString() == "ABI" }?.identifier ?: "universal"
         val buildLabel = if (buildType.name == "debug") "-debug" else ""

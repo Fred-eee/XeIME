@@ -215,14 +215,14 @@ fun AboutContent(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "CyIME",
+                            text = "XeIME",
                             fontSize = 28.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Cyletix 开发的 Android 输入法。拼音、九键、双拼、五笔、仓颉、注音、日语、英文都能打；词库、手写、语音、拍照识字和实时字幕都在手机上运行，不联网也能全部使用。以 GNU GPLv3 开源，致谢与许可见下方。",
+                            text = "XeIME：基于 CyIME（原作者 Cyletix）修改的 Android 输入法。拼音、九键、双拼、五笔、仓颉、注音、日语、英文都能打；词库、手写、语音、拍照识字和实时字幕都在手机上运行，不联网也能全部使用。遵循 GNU GPLv3 开源，原作者署名与许可见下方。",
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -271,7 +271,13 @@ fun AboutContent(
                     onClick = { uriHandler.openUri("https://github.com/Cyletix") },
                 )
                 AboutLinkCard(
-                    title = "CyIME 源代码",
+                    title = "XeIME 源代码",
+                    subtitle = "github.com/Fred-eee/XeIME",
+                    icon = Icons.TwoTone.Code,
+                    onClick = { uriHandler.openUri("https://github.com/Fred-eee/XeIME") },
+                )
+                AboutLinkCard(
+                    title = "CyIME 源代码（上游，原作者 Cyletix）",
                     subtitle = "github.com/Cyletix/CyIME",
                     icon = Icons.TwoTone.Code,
                     onClick = { uriHandler.openUri("https://github.com/Cyletix/CyIME") },
