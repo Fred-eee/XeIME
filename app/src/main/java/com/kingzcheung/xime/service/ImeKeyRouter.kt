@@ -1245,6 +1245,16 @@ internal class ImeKeyRouter(private val service: XimeInputMethodService) {
         // 空串会越界崩溃（2026-09-14 真机实证：滑动手势 commit 值为空时触发）。
         if (key.isEmpty()) return
         val admission = service.inputReadiness.ticket() ?: return
+        // 软键当 Tab：把 Shift+←/→ 交给 Rime 的 navigator，在组字区里挪光标
+        // （方案绑了 left_by_syllable/right_by_syllable 就按音节，否则按字符）。不在组字时不动。
+        if (hardwareEvent == null && (key == "caret_prev" || key == "caret_next")) {
+            val code = if (key == "caret_prev") KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+            postRimeJob("caret") {
+                if (service.rimeEngine.getInput().isNotEmpty())
+                    sendTransformedResult(service.rimeEngine.processQueuedKeyAndGetResult(code, KeyEvent.META_SHIFT_ON))
+            }
+            return
+        }
         // Capture what Space meant at touch time; a later Next tap must not change this queued commit.
         val spaceSnapshot = service.candidateState.value.takeIf {
             hardwareEvent == null && key == "space" &&

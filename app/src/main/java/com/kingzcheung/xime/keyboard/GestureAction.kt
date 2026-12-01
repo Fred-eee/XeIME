@@ -185,6 +185,23 @@ enum class GestureAction(val value: String) {
         }
     },
 
+    /**
+     * 组字时把光标按音节往前/往后挪一格（等同实体键盘 Shift+←/→）。
+     * 交给 Rime navigator 处理：方案里绑了 `Shift+Left/Right: left_by_syllable/right_by_syllable`
+     * 就按音节走，只绑了按字符走就按字符走；没在组字时什么都不做。
+     */
+    CARET_PREV("caret_prev") {
+        override fun execute(context: ActionExecutor, value: String) {
+            context.dispatchKey("caret_prev")
+        }
+    },
+
+    CARET_NEXT("caret_next") {
+        override fun execute(context: ActionExecutor, value: String) {
+            context.dispatchKey("caret_next")
+        }
+    },
+
     /** 切换大小写状态。纯 UI 层行为（KeyboardViewModel.toggleShift），ActionExecutor 层 no-op。 */
     TOGGLE_SHIFT("toggle_shift") {
         override fun execute(context: ActionExecutor, value: String) { /* no-op, handled at UI layer */ }
